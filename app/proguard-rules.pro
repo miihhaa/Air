@@ -1,0 +1,3 @@
+-keep class com.air.core.** { *; }
+-keep class go.** { *; }
+-keepattributes *Annotation*, InnerClasses
