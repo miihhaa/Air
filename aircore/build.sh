@@ -3,6 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 go mod tidy
+go get github.com/sagernet/gomobile/bind@v0.1.13
 go install -v github.com/sagernet/gomobile/cmd/gomobile@v0.1.13
 go install -v github.com/sagernet/gomobile/cmd/gobind@v0.1.13
 export PATH="$(go env GOPATH)/bin:$PATH"
