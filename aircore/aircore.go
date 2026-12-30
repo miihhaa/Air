@@ -17,12 +17,13 @@ import (
 	sblog "github.com/sagernet/sing-box/log"
 	"github.com/sagernet/sing-box/option"
 	tun "github.com/sagernet/sing-tun"
+	"github.com/sagernet/sing/common/control"
 	"github.com/sagernet/sing/common/json"
 	"github.com/sagernet/sing/common/logger"
+	"github.com/sagernet/sing/common/x/list"
 	"github.com/sagernet/sing/service"
 )
 
-// Platform is the minimal 5-method bridge implemented by Android AirVpnService.
 type Platform interface {
 	Protect(fd int32) bool
 	OpenTun(mtu int32) (int32, error)
@@ -32,13 +33,12 @@ type Platform interface {
 }
 
 var (
-	mu             sync.Mutex
-	activeBox      *box.Box
-	activeCancel   context.CancelFunc
+	mu              sync.Mutex
+	activeBox       *box.Box
+	activeCancel    context.CancelFunc
 	uidPackageCache sync.Map
 )
 
-// Init sets working directory, Go GC ratio, and soft memory cap for Android 17 memory limits.
 func Init(workDir string, memLimitMB int64) {
 	if workDir != "" {
 		_ = os.MkdirAll(workDir, 0o755)
@@ -140,7 +140,27 @@ func (l *logWriter) WriteMessage(level sblog.Level, message string) {
 	}
 }
 
-// platformWrapper implements sing-box v1.14 adapter.PlatformInterface cleanly.
+// Stub DefaultInterfaceMonitor to bypass Android SELinux netlink restrictions
+type androidInterfaceMonitor struct {
+	myInterfaces []string
+}
+
+var _ tun.DefaultInterfaceMonitor = (*androidInterfaceMonitor)(nil)
+
+func (m *androidInterfaceMonitor) Start() error                           { return nil }
+func (m *androidInterfaceMonitor) Close() error                           { return nil }
+func (m *androidInterfaceMonitor) DefaultInterface() *control.Interface   { return nil }
+func (m *androidInterfaceMonitor) OverrideAndroidVPN() bool               { return false }
+func (m *androidInterfaceMonitor) AndroidVPNEnabled() bool                { return true }
+func (m *androidInterfaceMonitor) RegisterCallback(cb tun.DefaultInterfaceUpdateCallback) *list.Element[tun.DefaultInterfaceUpdateCallback] {
+	return nil
+}
+func (m *androidInterfaceMonitor) UnregisterCallback(el *list.Element[tun.DefaultInterfaceUpdateCallback]) {}
+func (m *androidInterfaceMonitor) RegisterMyInterface(name string) {
+	m.myInterfaces = append(m.myInterfaces, name)
+}
+func (m *androidInterfaceMonitor) MyInterfaces() []string { return m.myInterfaces }
+
 type platformWrapper struct {
 	p Platform
 }
@@ -173,11 +193,11 @@ func (w *platformWrapper) OpenInterface(options *tun.Options, platformOptions op
 	return tun.New(*options)
 }
 func (w *platformWrapper) ProcessPlatformOptions(options option.TunPlatformOptions) error { return nil }
-func (w *platformWrapper) UsePlatformDefaultInterfaceMonitor() bool                       { return false }
+func (w *platformWrapper) UsePlatformDefaultInterfaceMonitor() bool                       { return true }
 func (w *platformWrapper) CreateDefaultInterfaceMonitor(l logger.Logger) tun.DefaultInterfaceMonitor {
-	return nil
+	return &androidInterfaceMonitor{}
 }
-func (w *platformWrapper) UsePlatformNetworkInterfaces() bool { return false }
+func (w *platformWrapper) UsePlatformNetworkInterfaces() bool { return true }
 func (w *platformWrapper) NetworkInterfaces() ([]adapter.NetworkInterface, error) {
 	return nil, nil
 }
