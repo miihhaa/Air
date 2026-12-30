@@ -130,7 +130,7 @@ private fun NodesTab(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(4.dp))
-                    Text(vpnMessage.ifBlank { "sing-box 1.14 · mixed + GSO" }, style = MaterialTheme.typography.bodySmall)
+                    Text(vpnMessage.ifBlank { "sing-box 1.14 · mixed" }, style = MaterialTheme.typography.bodySmall)
                 }
                 Button(onClick = onToggleVpn) {
                     Text(if (isConnected) "断开" else "连接")
@@ -139,35 +139,52 @@ private fun NodesTab(
         }
 
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(enabled = !syncing, onClick = {
-                val text = clipboard.getText()?.text?.trim().orEmpty()
-                if (text.startsWith("http://", true) || text.startsWith("https://", true)) {
-                    importSubscription("剪贴板订阅", text)
-                } else {
-                    UriParser.parseMany(text).onSuccess { nodes ->
-                        store.update { s ->
-                            s.copy(profiles = s.profiles + nodes, activeProfileId = s.activeProfileId ?: nodes.first().id)
+        val btnPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilledTonalButton(
+                modifier = Modifier.weight(1f),
+                contentPadding = btnPadding,
+                enabled = !syncing,
+                onClick = {
+                    val text = clipboard.getText()?.text?.trim().orEmpty()
+                    if (text.startsWith("http://", true) || text.startsWith("https://", true)) {
+                        importSubscription("剪贴板订阅", text)
+                    } else {
+                        UriParser.parseMany(text).onSuccess { nodes ->
+                            store.update { s ->
+                                s.copy(profiles = s.profiles + nodes, activeProfileId = s.activeProfileId ?: nodes.first().id)
+                            }
+                            Toast.makeText(ctx, "已导入 ${nodes.size} 个节点", Toast.LENGTH_SHORT).show()
+                        }.onFailure {
+                            Toast.makeText(ctx, it.message ?: "剪贴板格式无效", Toast.LENGTH_SHORT).show()
                         }
-                        Toast.makeText(ctx, "已导入 ${nodes.size} 个节点", Toast.LENGTH_SHORT).show()
-                    }.onFailure {
-                        Toast.makeText(ctx, it.message ?: "剪贴板格式无效", Toast.LENGTH_SHORT).show()
                     }
                 }
-            }) {
-                Icon(Icons.Default.ContentPaste, null)
+            ) {
+                Icon(Icons.Default.ContentPaste, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(if (syncing) "拉取中…" else "剪贴板")
+                Text(if (syncing) "拉取中" else "剪贴板", maxLines = 1, softWrap = false)
             }
-            OutlinedButton(onClick = { rawInput = ""; showAddDialog = true }) {
-                Icon(Icons.Default.Add, null)
+            OutlinedButton(
+                modifier = Modifier.weight(1f),
+                contentPadding = btnPadding,
+                onClick = { rawInput = ""; showAddDialog = true }
+            ) {
+                Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("粘贴")
+                Text("粘贴", maxLines = 1, softWrap = false)
             }
-            OutlinedButton(onClick = { subName = ""; subUrl = ""; showSubDialog = true }) {
-                Icon(Icons.Default.Sync, null)
+            OutlinedButton(
+                modifier = Modifier.weight(1f),
+                contentPadding = btnPadding,
+                onClick = { subName = ""; subUrl = ""; showSubDialog = true }
+            ) {
+                Icon(Icons.Default.Sync, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("订阅(${state.subscriptions.size})")
+                Text("订阅(${state.subscriptions.size})", maxLines = 1, softWrap = false)
             }
         }
 
@@ -512,9 +529,6 @@ private fun SettingsTab(state: AirState, store: AirStore) {
                     label = { Text(stack) }
                 )
             }
-        }
-        SettingSwitch("启用内核 GSO 加速", s.enableGso) { v ->
-            store.update { it.copy(settings = it.settings.copy(enableGso = v)) }
         }
         SettingSwitch("绕过局域网（Android 原生 excludeRoute）", s.bypassLan) { v ->
             store.update { it.copy(settings = it.settings.copy(bypassLan = v)) }

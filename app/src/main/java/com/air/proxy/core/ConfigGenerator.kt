@@ -101,9 +101,6 @@ object ConfigGenerator {
                     put("stack", s.tunStack)
                     put("mtu", s.mtu)
                     put("endpoint_independent_nat", true)
-                    if (s.enableGso && s.tunStack != "gvisor") {
-                        put("gso", true)
-                    }
                     putJsonArray("address") {
                         add("172.19.0.1/30")
                         if (s.ipv6) add("fdfe:dcba:9876::1/126")
