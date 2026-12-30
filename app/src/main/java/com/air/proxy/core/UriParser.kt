@@ -114,7 +114,7 @@ object UriParser {
     }
 
     private fun decodeBase64Flexible(input: String): String {
-        val cleaned = input.replace("\s".toRegex(), "")
+        val cleaned = input.filterNot { it.isWhitespace() }
         val padded = when (cleaned.length % 4) {
             2 -> "$cleaned=="
             3 -> "$cleaned="
