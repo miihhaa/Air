@@ -197,7 +197,7 @@ func (w *platformWrapper) UsePlatformDefaultInterfaceMonitor() bool             
 func (w *platformWrapper) CreateDefaultInterfaceMonitor(l logger.Logger) tun.DefaultInterfaceMonitor {
 	return &androidInterfaceMonitor{}
 }
-func (w *platformWrapper) UsePlatformNetworkInterfaces() bool { return true }
+func (w *platformWrapper) UsePlatformNetworkInterfaces() bool { return false }
 func (w *platformWrapper) NetworkInterfaces() ([]adapter.NetworkInterface, error) {
 	return nil, nil
 }
