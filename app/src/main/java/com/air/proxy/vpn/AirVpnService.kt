@@ -147,19 +147,16 @@ class AirVpnService : VpnService(), Platform {
             listOf(
                 "10.0.0.0" to 8,
                 "100.64.0.0" to 10,
-                "127.0.0.0" to 8,
                 "169.254.0.0" to 16,
                 "172.16.0.0" to 12,
-                "192.168.0.0" to 16,
-                "224.0.0.0" to 4,
-                "255.255.255.255" to 32
+                "192.168.0.0" to 16
             ).forEach { (addr, prefix) ->
-                builder.excludeRoute(IpPrefix(InetAddress.getByName(addr), prefix))
+                runCatching { builder.excludeRoute(IpPrefix(InetAddress.getByName(addr), prefix)) }
             }
             builder.addRoute("172.19.0.2", 32)
             if (s.ipv6) {
-                listOf("fc00::" to 7, "fe80::" to 10, "ff00::" to 8).forEach { (addr, prefix) ->
-                    builder.excludeRoute(IpPrefix(InetAddress.getByName(addr), prefix))
+                listOf("fc00::" to 7, "fe80::" to 10).forEach { (addr, prefix) ->
+                    runCatching { builder.excludeRoute(IpPrefix(InetAddress.getByName(addr), prefix)) }
                 }
             }
         }
